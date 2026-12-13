@@ -1,261 +1,104 @@
-/* =========================================================
-   KJCTECH — UI and scroll choreography
-   ========================================================= */
-(() => {
-  'use strict';
-
-  const $ = (sel, ctx = document) => ctx.querySelector(sel);
-  const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
-
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const hasGsap = typeof window.gsap !== 'undefined';
-  const hasScrollTrigger = hasGsap && typeof window.ScrollTrigger !== 'undefined';
-
-  /* -------------------------------------------------------
-     Smooth scrolling
-     ------------------------------------------------------- */
-  let lenis = null;
-  if (window.Lenis && !reducedMotion) {
-    lenis = new window.Lenis({
-      duration: 1.1,
-      smoothWheel: true,
-      wheelMultiplier: 1,
-      touchMultiplier: 1.6,
-    });
-    window.__lenis = lenis;
-
-    if (hasScrollTrigger) {
-      const { gsap, ScrollTrigger } = window;
-      lenis.on('scroll', ScrollTrigger.update);
-      gsap.ticker.add((time) => lenis.raf(time * 1000));
-      gsap.ticker.lagSmoothing(0);
-    } else {
-      const raf = (time) => {
-        lenis.raf(time);
-        requestAnimationFrame(raf);
-      };
-      requestAnimationFrame(raf);
-    }
-  }
-
-  /* -------------------------------------------------------
-     Header state + mobile menu
-     ------------------------------------------------------- */
-  const header = $('#site-header');
-  const updateHeader = () => {
-    if (header) header.classList.toggle('is-scrolled', window.scrollY > 16);
-  };
-  updateHeader();
-  window.addEventListener('scroll', updateHeader, { passive: true });
-
-  const menuBtn = $('#menu-btn');
-  const mobileMenu = $('#mobile-menu');
-
-  function setMenu(open) {
-    if (!mobileMenu || !menuBtn) return;
-    mobileMenu.classList.toggle('open', open);
-    menuBtn.setAttribute('aria-expanded', String(open));
-    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-  }
-
-  menuBtn?.addEventListener('click', () => {
-    setMenu(!mobileMenu.classList.contains('open'));
+'use strict';
+const byId = id => document.getElementById(id);
+const groups = ['ทั้งหมด', 'Automation', 'ERP และระบบธุรกิจ', 'เว็บแอปและเว็บไซต์', 'AI และข้อมูล'];
+// Source: public project READMEs, KJSTECH and portfollio on GitHub.
+// Category labels describe use cases, not full ERP suites.
+const projects = [
+  {title:'AFFI_PRO', group:[1], img:0, repo:'AFFI_PRO',
+   short:'จัดคิวผลิตคลิป TikTok Affiliate จากรายการสินค้า',
+   body:'นำเข้าสินค้าจาก TikTok Showcase จัดคิวสร้างคลิปด้วย Meta AI และติดตามสถานะงานใน SQLite จนถึงการโพสต์ผ่าน TikTok Studio'},
+  {title:'Oil Management System', group:[2], img:1, repo:'Project',
+   short:'จัดการคลังน้ำมันและคำนวณยอดคงเหลือ',
+   body:'บันทึกรายการซื้อและขายน้ำมัน คำนวณปริมาณคงเหลือในคลัง และออกรายงานด้วย Crystal Reports พัฒนาด้วย C# และ SQL Server'},
+  {title:'RR Connect', group:[2,3], img:2, repo:'rumruay-executive-meeting', live:'https://rumruay-executive-meeting.vercel.app',
+   short:'จัดคิวนัดหมายผู้บริหารพร้อมแจ้งเตือนผ่าน LINE',
+   body:'ผู้ใช้เข้าสู่ระบบผ่าน LINE เพื่อขอเข้าพบผู้บริหาร ทีมงานจัดลำดับคิวผ่านระบบหลังบ้านและแจ้งผลทาง LINE ใช้ Next.js และ Supabase'},
+  {title:'WebChat Gen AI', group:[4,3], img:3, repo:'webchat',
+   short:'แชตบอตวิเคราะห์ภาพและจัดหมวดหมู่ข้อความ',
+   body:'แชตบอต AI สำหรับวิเคราะห์รูปภาพและจำแนกข้อความ พัฒนาด้วย Python, FastAPI และ Next.js'},
+  {title:'Organic Guild+', group:[2,3], img:4, repo:'final_project',
+   short:'ชุมชนและตลาดออนไลน์สำหรับเกษตรอินทรีย์',
+   body:'โปรเจกต์จบที่รวมการจัดการข้อมูลฟาร์ม ราคากลาง และรายงานไว้ในแพลตฟอร์มเดียว พัฒนาด้วย React, Node.js, Tailwind CSS และ MySQL'},
+  {title:'Maesai Travel', group:[3], img:5, repo:'maesai', live:'https://maesai-travel.vercel.app',
+   short:'เว็บไซต์แนะนำแหล่งท่องเที่ยวแม่สาย',
+   body:'นำเสนอข้อมูลสถานที่ท่องเที่ยวในแม่สายผ่านเว็บไซต์ที่รองรับหน้าจอมือถือ พัฒนาด้วย Next.js'},
+  {title:'TikTok Growth Dashboard', group:[4,1], img:6, repo:'tiktok_live_dashboard',
+   short:'ติดตามและเปรียบเทียบยอดผู้ติดตาม TikTok',
+   body:'อ่านข้อมูลจาก Google Sheets ตั้งรอบอัปเดตอัตโนมัติ เลือกช่องเพื่อเปรียบเทียบ และประมาณแนวโน้มผู้ติดตามล่วงหน้า 7 วันด้วยการถดถอยเชิงเส้น'},
+  {title:'AFFILIATE_PRO', group:[1], img:7, repo:'AFFILIATE_PRO',
+   short:'ส่วนขยาย Chrome สำหรับทำคลิปและตั้งเวลาโพสต์',
+   body:'เลือกสินค้าจาก TikTok Showcase สร้างวิดีโอผ่าน Google Flow หรือ Meta AI แล้วนำคลิปเข้า TikTok Studio เพื่อใส่แคปชัน แนบสินค้า และตั้งเวลาโพสต์'},
+  {title:'UD-Squad AI', group:[4,3], img:3, repo:'ud-squad', live:'https://ud-squad.vercel.app',
+   short:'แพลตฟอร์ม AI สำหรับวิเคราะห์โค้ด',
+   body:'นำเสนอเครื่องมือสำหรับวิเคราะห์โค้ด ตรวจสอบความปลอดภัย และประเมินสถาปัตยกรรมซอฟต์แวร์'}
+];
+const dialog = document.querySelector('dialog');
+const picture = item => '<div aria-hidden="true" class="art media' + item.img + '"></div>';
+function show(item) {
+  byId('info').innerHTML = picture(item) + `<div>
+    <small>${item.group.map(i => groups[i]).join(' · ')}</small>
+    <h2 id="project-name">${item.title}</h2><p>${item.body}</p>
+    <div class="actions">
+      ${item.live ? '<a class="btn" href="' + item.live + '" target="_blank" rel="noopener">เปิดเว็บไซต์</a>' : ''}
+      <a class="btn outline" href="https://github.com/kajonsak002/${item.repo}" target="_blank" rel="noopener">ดูบน GitHub</a>
+    </div></div>`;
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+byId('close').onclick = () => dialog.close();
+dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+function select(group) {
+  [...byId('filters').children].forEach((el, i) => el.setAttribute('aria-pressed', i === group));
+  const items = projects.filter(p => !group || p.group.includes(group));
+  byId('projects').replaceChildren(...items.map(item => {
+    const el = document.createElement('button');
+    el.className = 'project';
+    el.setAttribute('aria-haspopup', 'dialog');
+    el.innerHTML = picture(item) + `<small>${groups[group || item.group[0]]}</small><strong>${item.title}</strong><span>${item.short}</span>`;
+    el.onclick = () => show(item);
+    return el;
+  }));
+}
+groups.forEach((name, i) => {
+  const el = document.createElement('button');
+  el.textContent = name;
+  el.onclick = () => select(i);
+  byId('filters').append(el);
+});
+select(0);
+const nav = byId('nav'), menu = byId('menu');
+function toggleMenu(open) {
+  nav.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', open);
+}
+menu.onclick = () => toggleMenu(!nav.classList.contains('open'));
+document.addEventListener('click', e => { if (!menu.contains(e.target)) toggleMenu(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { toggleMenu(false); menu.focus(); }
+});
+const links = [...nav.children];
+function track() {
+  const current = links.filter(a => document.querySelector(a.hash).getBoundingClientRect().top <= 130).pop();
+  links.forEach(link => {
+    if (link === current && byId('contact').getBoundingClientRect().top > 135) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
   });
-
-  /* -------------------------------------------------------
-     Anchor links
-     ------------------------------------------------------- */
-  $$('a[href^="#"]').forEach((link) => {
-    link.addEventListener('click', (event) => {
-      const href = link.getAttribute('href');
-      if (!href) return;
-
-      if (href === '#') {
-        event.preventDefault();
-        return;
-      }
-
-      const target = document.querySelector(href);
-      if (!target) return;
-
-      event.preventDefault();
-      setMenu(false);
-
-      if (lenis) {
-        lenis.scrollTo(target, { offset: -80, duration: 1.2 });
-      } else {
-        target.scrollIntoView({
-          behavior: reducedMotion ? 'auto' : 'smooth',
-          block: 'start',
-        });
-      }
-    });
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    setMenu(false);
-  });
-
-  /* -------------------------------------------------------
-     Toasts
-     ------------------------------------------------------- */
-  const toastRoot = $('#toast-root');
-
-  function toast(message) {
-    if (!toastRoot) return;
-    const el = document.createElement('div');
-    el.className = 'toast';
-    el.textContent = message;
-    toastRoot.appendChild(el);
-
-    requestAnimationFrame(() => el.classList.add('is-visible'));
-
-    window.setTimeout(() => {
-      el.classList.remove('is-visible');
-      window.setTimeout(() => el.remove(), 450);
-    }, 2800);
-  }
-
-  /* -------------------------------------------------------
-     Contact form (demo — no backend)
-     ------------------------------------------------------- */
-  const contactForm = $('#contact-form');
-  contactForm?.addEventListener('submit', (event) => {
-    event.preventDefault();
-
-    const name = contactForm.querySelector('#contact-name');
-    const email = contactForm.querySelector('#contact-email');
-    const message = contactForm.querySelector('#contact-message');
-
-    if (email && !email.checkValidity()) {
-      email.reportValidity();
-      return;
-    }
-
-    if (
-      !name?.value.trim() ||
-      !email?.value.trim() ||
-      !message?.value.trim()
-    ) {
-      toast('กรอกชื่อ อีเมล และรายละเอียดโปรเจกต์ให้ครบก่อนนะครับ');
-      return;
-    }
-
-    contactForm.reset();
-    toast('ขอบคุณครับ — นี่คือฟอร์มเดโม ยังไม่มีการส่งอีเมลจริง');
-  });
-
-  /* -------------------------------------------------------
-     Footer year
-     ------------------------------------------------------- */
-  const yearEl = $('#year');
-  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
-
-  /* -------------------------------------------------------
-     Scroll choreography
-     ------------------------------------------------------- */
-  if (hasScrollTrigger && !reducedMotion) {
-    const { gsap } = window;
-    const ScrollTrigger = window.ScrollTrigger;
-
-    gsap.registerPlugin(ScrollTrigger);
-    document.documentElement.classList.add('js-anim');
-
-    /* hero intro */
-    gsap
-      .timeline({ defaults: { ease: 'power4.out' }, delay: 0.1 })
-      .from('[data-hero-line]', {
-        yPercent: 120,
-        duration: 1.4,
-        stagger: 0.1,
-      })
-      .from(
-        '[data-hero-fade]',
-        { opacity: 0, y: 26, duration: 1, stagger: 0.08 },
-        '-=0.95'
-      )
-      .from(
-        '.hero-stats > *',
-        { opacity: 0, y: 18, duration: 0.8, stagger: 0.08 },
-        '-=0.8'
-      );
-
-    /* hero parallax out */
-    gsap.to('.hero-copy', {
-      yPercent: -14,
-      opacity: 0.3,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: '.hero',
-        start: 'top top',
-        end: 'bottom top',
-        scrub: true,
-      },
-    });
-
-    /* generic reveal */
-    $$('[data-reveal]').forEach((el) => {
-      gsap.to(el, {
-        opacity: 1,
-        y: 0,
-        duration: 0.9,
-        ease: 'power3.out',
-        delay: parseFloat(el.dataset.delay || '0'),
-        scrollTrigger: {
-          trigger: el,
-          start: 'top 88%',
-          once: true,
-        },
-      });
-    });
-
-    /* pinned horizontal work gallery (desktop only) */
-    const track = $('#h-track');
-    const viewport = $('#h-viewport');
-    const progressBar = $('#h-progress');
-
-    if (track && viewport) {
-      const mm = gsap.matchMedia();
-
-      mm.add('(min-width: 768px)', () => {
-        document.documentElement.classList.add('pin-active');
-
-        const distance = () =>
-          Math.max(0, track.scrollWidth - document.documentElement.clientWidth);
-
-        const tween = gsap.to(track, {
-          x: () => -distance(),
-          ease: 'none',
-          scrollTrigger: {
-            trigger: viewport,
-            start: 'top top',
-            end: () => `+=${distance()}`,
-            pin: true,
-            scrub: 0.7,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              if (progressBar) {
-                progressBar.style.width = `${(self.progress * 100).toFixed(2)}%`;
-              }
-            },
-          },
-        });
-
-        return () => {
-          document.documentElement.classList.remove('pin-active');
-          tween.scrollTrigger?.kill();
-          tween.kill();
-          if (progressBar) progressBar.style.width = '0%';
-        };
-      });
-    }
-
-    /* refresh after fonts/layout settle */
-    window.addEventListener('load', () => ScrollTrigger.refresh());
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(() => ScrollTrigger.refresh());
-    }
-  }
-})();
+}
+document.addEventListener('scroll', track, {passive:true});
+track();
+const address = 'kajonsak.dev@gmail.com';
+document.querySelector('form').onsubmit = e => {
+  e.preventDefault();
+  const fields = new FormData(e.currentTarget);
+  const brief = fields.get('brief').trim();
+  if (!brief) { byId('notice').textContent = 'กรุณาระบุรายละเอียดโปรเจกต์'; return; }
+  const body = [brief, '', fields.get('person').trim(), fields.get('email')].join('\r\n');
+  location.href = 'mailto:' + address + '?subject=' + encodeURIComponent('ปรึกษาโปรเจกต์ KJSTECH') + '&body=' + encodeURIComponent(body);
+  byId('notice').textContent = 'หากแอปอีเมลไม่เปิด ให้คัดลอกที่อยู่อีเมลเพื่อติดต่อโดยตรง';
+};
+byId('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(address);
+    byId('notice').textContent = 'คัดลอกที่อยู่อีเมลแล้ว';
+  } catch { byId('notice').textContent = 'เลือกและคัดลอกอีเมลนี้ได้เลย ' + address; }
+};
